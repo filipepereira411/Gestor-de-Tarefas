@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor de Tarefas — Admin e Clientes</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --home-bg: #ecfdf5;
+      --home-text: #047857;
+      --home-border: #a7f3d0;
+      --out-bg: #fff7ed;
+      --out-text: #c2410c;
+      --out-border: #fed7aa;
+      --today-bg: #eff6ff;
+      --selected-ring: #2563eb;
+      --danger: #dc2626;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Autenticação */
+    .auth-wrapper {
+      min-height: calc(100vh - 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+
+    .auth-card h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+
+    .auth-card p.subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      background: #f3f4f6;
+      padding: 5px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .auth-tab.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .optional-tag {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .admin-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 0.84rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 2px;
+    }
+
+    .auth-msg {
+      font-size: 0.85rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .auth-msg.error {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .auth-msg.success {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* App Principal */
+    .app-container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+
+    .role-badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .role-admin {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .role-member {
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-danger-soft {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-soft:hover {
+      background: #fee2e2;
+    }
+
+    /* Barra de Grupos */
+    .group-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .group-selector-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .group-selector-wrap label {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #374151;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      background: #f3f4f6;
+      padding: 5px;
+      border-radius: 10px;
+    }
+
+    .filter-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Painel de Gestão de Grupos (Exclusivo Admin) */
+    .group-manage-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .group-manage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .group-manage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 800px) {
+      .group-manage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .member-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .member-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* Grelha Principal */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .cal-header h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .cal-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-cell {
+      min-height: 84px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+
+    .day-cell:hover {
+      border-color: #93c5fd;
+      background: #f8fafc;
+    }
+
+    .day-cell.other-month {
+      background: #f9fafb;
+      color: #9ca3af;
+    }
+
+    .day-cell.today {
+      background: var(--today-bg);
+      border-color: #bfdbfe;
+    }
+
+    .day-cell.selected {
+      outline: 2px solid var(--selected-ring);
+      outline-offset: -2px;
+    }
+
+    .day-number {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .day-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 4px;
+    }
+
+    .mini-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-home {
+      background: var(--home-bg);
+      color: var(--home-text);
+      border: 1px solid var(--home-border);
+    }
+
+    .badge-out {
+      background: var(--out-bg);
+      color: var(--out-text);
+      border: 1px solid var(--out-border);
+    }
+
+    /* Painel de Tarefas */
+    .panel-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .panel-header h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .task-count {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .task-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+      background: #f9fafb;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="time"],
+    select {
+      padding: 8px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .auth-form input,
+    .task-form > input[type="text"] {
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .add-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .add-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .task-item.done {
+      opacity: 0.6;
+      background: #f9fafb;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    .task-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 4px;
+      font-size: 0.76rem;
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .tag-home {
+      background: var(--home-bg);
+      color: var(--home-text);
+      border: 1px solid var(--home-border);
+    }
+
+    .tag-out {
+      background: var(--out-bg);
+      color: var(--out-text);
+      border: 1px solid var(--out-border);
+    }
+
+    .task-author {
+      color: var(--muted);
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .delete-btn:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+      font-size: 0.9rem;
+    }
+
+    .no-group-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ECRÃ DE AUTENTICAÇÃO -->
+  <div class="auth-wrapper" id="authWrapper">
+    <div class="auth-card">
+      <h1>Gestor de Tarefas</h1>
+      <p class="subtitle">Escolhe o modo de entrada ou cria a tua conta de cliente.</p>
+
+      <div class="auth-tabs" id="authTabs">
+        <button type="button" class="auth-tab active" data-mode="client">Entrar como Cliente</button>
+        <button type="button" class="auth-tab" data-mode="admin">Entrar como Admin</button>
+        <button type="button" class="auth-tab" data-mode="register">Registar Cliente</button>
+      </div>
+
+      <div id="authMessage" class="auth-msg hidden"></div>
+
+      <!-- Separador 1: Entrar como Cliente -->
+      <form id="clientLoginForm" class="auth-form">
+        <div class="field-group">
+          <label for="clientLoginUser">Utilizador</label>
+          <input type="text" id="clientLoginUser" placeholder="O teu nome de utilizador" required />
+        </div>
+        <div class="field-group">
+          <label for="clientLoginPass">Palavra-passe / Senha</label>
+          <input type="password" id="clientLoginPass" placeholder="A tua palavra-passe / senha" required />
+        </div>
+        <button type="button" class="link-btn" id="showForgotBtn">Esqueci-me da palavra-passe / senha</button>
+        <button type="submit" class="add-btn">Entrar como Cliente</button>
+      </form>
+
+      <!-- Separador 2: Entrar como Admin -->
+      <form id="adminLoginForm" class="auth-form hidden">
+        <div class="field-group">
+          <label for="adminLoginUser">Utilizador (Admin)</label>
+          <input type="text" id="adminLoginUser" placeholder="admin" required />
+        </div>
+        <div class="field-group">
+          <label for="adminLoginPass">Palavra-passe / Senha</label>
+          <input type="password" id="adminLoginPass" placeholder="admin" required />
+        </div>
+        <div class="admin-note">
+          <strong>Nota:</strong> Se quiser entrar como admin, o utilizador é <strong>admin</strong> e a palavra-passe / senha é <strong>admin</strong>.
+        </div>
+        <button type="submit" class="add-btn">Entrar como Admin</button>
+      </form>
+
+      <!-- Separador 3: Registo de Cliente -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field-group">
+          <label for="regUser">Utilizador</label>
+          <input type="text" id="regUser" placeholder="Ex.: joao.silva" required />
+        </div>
+        <div class="field-group">
+          <label for="regName">Nome completo</label>
+          <input type="text" id="regName" placeholder="O teu nome" required />
+        </div>
+        <div class="field-group">
+          <label for="regEmail">E-mail <span class="optional-tag">(opcional)</span></label>
+          <input type="email" id="regEmail" placeholder="exemplo@email.com (opcional)" />
+        </div>
+        <div class="field-group">
+          <label for="regPass">Palavra-passe / Senha</label>
+          <input type="password" id="regPass" placeholder="Mínimo 4 caracteres" minlength="4" required />
+        </div>
+        <div class="field-group">
+          <label for="regHint">Pergunta / Dica de recuperação</label>
+          <input type="text" id="regHint" placeholder="Ex.: Nome do primeiro animal" required />
+        </div>
+        <button type="submit" class="add-btn">Criar conta de cliente</button>
+      </form>
+
+      <!-- Recuperar Passe (Apenas Clientes) -->
+      <form id="forgotForm" class="auth-form hidden">
+        <div class="field-group">
+          <label for="forgotUser">Utilizador da conta</label>
+          <input type="text" id="forgotUser" placeholder="Escreve o teu utilizador" required />
+        </div>
+        <div id="recoveryStep2" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="field-group">
+            <label id="recoveryHintLabel">Dica de segurança</label>
+            <input type="text" id="forgotAnswer" placeholder="Responde à tua dica" />
+          </div>
+          <div class="field-group">
+            <label for="forgotNewPass">Nova palavra-passe / senha</label>
+            <input type="password" id="forgotNewPass" placeholder="Mínimo 4 caracteres" minlength="4" />
+          </div>
+        </div>
+        <button type="submit" class="add-btn" id="forgotSubmitBtn">Verificar utilizador</button>
+        <button type="button" class="link-btn" id="backToLoginBtn">&larr; Voltar ao login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div class="app-container hidden" id="appContainer">
+    <header>
+      <div>
+        <h1>Gestor de Tarefas Diárias</h1>
+        <p>Tarefas dentro e fora de casa partilhadas por grupo de trabalho.</p>
+      </div>
+      <div class="header-actions">
+        <div class="user-pill">
+          <span id="currentUserName">Utilizador</span>
+          <span id="currentUserRoleBadge" class="role-badge role-admin">Admin</span>
+          <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.78rem;" id="logoutBtn">Sair</button>
+        </div>
+        <button type="button" class="btn-secondary" id="exportDataBtn" title="Exportar dados em JSON">Exportar JSON</button>
+        <button type="button" class="btn-secondary" id="importDataBtn" title="Importar dados em JSON">Importar JSON</button>
+        <input type="file" id="importFileInput" accept=".json" class="hidden" />
+      </div>
+    </header>
+
+    <!-- Aviso caso o cliente ainda não tenha sido adicionado a nenhum grupo -->
+    <div class="no-group-banner hidden" id="noGroupBanner">
+      Ainda não foste adicionado a nenhum grupo de trabalho. Pede ao administrador (<strong>admin</strong>) para te adicionar a um grupo.
+    </div>
+
+    <!-- Barra de Seleção de Grupo e Filtros -->
+    <div class="group-bar" id="groupBar">
+      <div class="group-selector-wrap">
+        <label for="groupSelect">Grupo de Trabalho:</label>
+        <select id="groupSelect"></select>
+        <button type="button" class="btn-secondary hidden" id="toggleGroupPanelBtn">Gerir Grupos e Clientes</button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+        <div class="filter-bar" role="group" aria-label="Filtrar tarefas por local">
+          <button class="filter-btn active" data-filter="all">Todas</button>
+          <button class="filter-btn" data-filter="home">Dentro de Casa</button>
+          <button class="filter-btn" data-filter="out">Fora de Casa</button>
+        </div>
+        <button type="button" class="btn-danger-soft" id="clearGroupTasksBtn">Limpar tarefas do grupo</button>
+      </div>
+    </div>
+
+    <!-- Painel Exclusivo do Administrador -->
+    <section class="group-manage-box hidden" id="groupManageBox">
+      <div class="group-manage-header">
+        <div>
+          <strong id="manageGroupTitle">Administração de Grupos e Clientes</strong>
+        </div>
+        <button type="button" class="btn-secondary" id="closeGroupPanelBtn">Fechar</button>
+      </div>
+
+      <div class="group-manage-grid">
+        <!-- Criar / Eliminar Grupo -->
+        <div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 8px;">Criar Novo Grupo de Trabalho</h4>
+          <form id="createGroupForm" style="display: flex; gap: 8px; margin-bottom: 14px;">
+            <input type="text" id="newGroupName" placeholder="Ex.: Casa, Equipa A, Loja..." style="flex: 1;" required />
+            <button type="submit" class="add-btn">Criar Grupo</button>
+          </form>
+
+          <div id="adminDeleteGroupWrap">
+            <h4 style="font-size: 0.95rem; margin-bottom: 6px; color: var(--danger);">Eliminar Grupo Atual</h4>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 8px;">
+              Apaga permanentemente o grupo selecionado e as respetivas tarefas.
+            </p>
+            <button type="button" class="btn-danger-soft" id="deleteCurrentGroupBtn">Eliminar grupo selecionado</button>
+          </div>
+        </div>
+
+        <!-- Adicionar / Remover Clientes no Grupo -->
+        <div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 8px;">Clientes no Grupo Selecionado</h4>
+          <form id="addMemberForm" style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <select id="clientSelectDropdown" style="flex: 1;"></select>
+            <button type="submit" class="add-btn">Adicionar ao Grupo</button>
+          </form>
+          <p id="noClientsHint" class="hidden" style="font-size: 0.82rem; color: var(--muted); margin-bottom: 8px;">
+            Ainda não existem clientes registados para adicionar.
+          </p>
+          <ul class="member-list" id="memberList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendário + Tarefas -->
+    <div class="main-grid" id="mainWorkspace">
+      <section class="card" aria-label="Calendário mensal">
+        <div class="cal-header">
+          <h2 id="monthYearLabel"></h2>
+          <div class="cal-nav">
+            <button class="btn-secondary" id="prevMonthBtn" title="Mês anterior">&larr;</button>
+            <button class="btn-secondary" id="todayBtn">Hoje</button>
+            <button class="btn-secondary" id="nextMonthBtn" title="Mês seguinte">&rarr;</button>
+          </div>
+        </div>
+
+        <div class="weekdays">
+          <div>Seg</div>
+          <div>Ter</div>
+          <div>Qua</div>
+          <div>Qui</div>
+          <div>Sex</div>
+          <div>Sáb</div>
+          <div>Dom</div>
+        </div>
+
+        <div class="days-grid" id="daysGrid"></div>
+
+        <div class="legend">
+          <span><i class="dot" style="background: #10b981;"></i> Dentro de casa</span>
+          <span><i class="dot" style="background: #f97316;"></i> Fora de casa</span>
+        </div>
+      </section>
+
+      <aside class="card" aria-label="Tarefas do dia">
+        <div class="panel-header">
+          <h3 id="selectedDateLabel"></h3>
+          <span class="task-count" id="taskCountLabel">0 tarefas</span>
+        </div>
+
+        <form class="task-form" id="taskForm">
+          <input
+            type="text"
+            id="taskInput"
+            placeholder="Escreve uma nova tarefa..."
+            required
+          />
+          <div class="form-row">
+            <select id="locationSelect" aria-label="Local da tarefa">
+              <option value="home">Dentro de casa</option>
+              <option value="out">Fora de casa</option>
+            </select>
+            <input type="time" id="timeInput" aria-label="Hora opcional" />
+            <button type="submit" class="add-btn" style="flex: 1;">Adicionar</button>
+          </div>
+        </form>
+
+        <ul class="task-list" id="taskList"></ul>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = "gestor_tarefas_admin_clientes_v2";
+    const SESSION_KEY = "gestor_tarefas_session_admin_clientes_v2";
+
+    // Limpa chaves antigas para garantir arranque limpo
+    try {
+      [
+        "gestor_tarefas_calendars_v1",
+        "gestor_tarefas_calendars_clean_v1",
+        "gestor_tarefas_users_v1",
+        "gestor_tarefas_session_v1",
+        "gestor_tarefas_multi_grupos_v1",
+        "gestor_tarefas_multi_session_v1",
+        "gestor_tarefas_admin_clientes_v1",
+        "gestor_tarefas_session_admin_clientes_v1"
+      ].forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            clients: parsed.clients || {},
+            groups: parsed.groups || {}
+          };
+        }
+      } catch (e) {}
+      return {
+        clients: {},
+        groups: {
+          grp_geral: {
+            id: "grp_geral",
+            name: "Grupo Geral",
+            members: [],
+            tasksByDate: {}
+          }
+        }
+      };
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    let db = loadDB();
+    // session: { role: 'admin' | 'client', username: string }
+    let session = null;
+    try {
+      session = JSON.parse(localStorage.getItem(SESSION_KEY));
+    } catch (e) {}
+
+    let activeGroupId = null;
+
+    const monthsPt = [
+      "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+      "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+    ];
+
+    const weekdaysFullPt = [
+      "domingo", "segunda-feira", "terça-feira", "quarta-feira",
+      "quinta-feira", "sexta-feira", "sábado"
+    ];
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    const today = new Date();
+    const todayKey = formatDateKey(today);
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth();
+    let selectedDateKey = todayKey;
+    let activeFilter = "all";
+
+    // --- AUTENTICAÇÃO ---
+    const authWrapper = document.getElementById("authWrapper");
+    const appContainer = document.getElementById("appContainer");
+    const authTabs = document.getElementById("authTabs");
+    const authMessage = document.getElementById("authMessage");
+    const clientLoginForm = document.getElementById("clientLoginForm");
+    const adminLoginForm = document.getElementById("adminLoginForm");
+    const registerForm = document.getElementById("registerForm");
+    const forgotForm = document.getElementById("forgotForm");
+    const recoveryStep2 = document.getElementById("recoveryStep2");
+    const recoveryHintLabel = document.getElementById("recoveryHintLabel");
+    const forgotSubmitBtn = document.getElementById("forgotSubmitBtn");
+    let recoveryUserTarget = null;
+
+    function showAuthMessage(text, type) {
+      authMessage.textContent = text;
+      authMessage.className = `auth-msg ${type}`;
+      authMessage.classList.remove("hidden");
+    }
+
+    function clearAuthMessage() {
+      authMessage.classList.add("hidden");
+      authMessage.textContent = "";
+    }
+
+    function switchAuthView(view) {
+      clearAuthMessage();
+      clientLoginForm.classList.add("hidden");
+      adminLoginForm.classList.add("hidden");
+      registerForm.classList.add("hidden");
+      forgotForm.classList.add("hidden");
+      authTabs.classList.remove("hidden");
+
+      document.querySelectorAll(".auth-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.mode === view);
+      });
+
+      if (view === "client") {
+        clientLoginForm.classList.remove("hidden");
+      } else if (view === "admin") {
+        adminLoginForm.classList.remove("hidden");
+      } else if (view === "register") {
+        registerForm.classList.remove("hidden");
+      } else if (view === "forgot") {
+        authTabs.classList.add("hidden");
+        forgotForm.classList.remove("hidden");
+        recoveryUserTarget = null;
+        recoveryStep2.classList.add("hidden");
+        forgotSubmitBtn.textContent = "Verificar utilizador";
+        forgotForm.reset();
+      }
+    }
+
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => switchAuthView(tab.dataset.mode));
+    });
+    document.getElementById("showForgotBtn").addEventListener("click", () => switchAuthView("forgot"));
+    document.getElementById("backToLoginBtn").addEventListener("click", () => switchAuthView("client"));
+
+    // Registo de Cliente (e-mail opcional)
+    registerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("regUser").value.trim().toLowerCase();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const pass = document.getElementById("regPass").value;
+      const hint = document.getElementById("regHint").value.trim();
+
+      if (username === "admin") {
+        showAuthMessage("O utilizador 'admin' está reservado exclusivamente ao administrador.", "error");
+        return;
+      }
+
+      if (db.clients[username]) {
+        showAuthMessage("Esse nome de utilizador já está registado.", "error");
+        return;
+      }
+
+      db.clients[username] = { username, name, email, pass, hint };
+      saveDB(db);
+
+      session = { role: "client", username };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      registerForm.reset();
+      openApp();
+    });
+
+    // Login de Cliente
+    clientLoginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("clientLoginUser").value.trim().toLowerCase();
+      const pass = document.getElementById("clientLoginPass").value;
+
+      if (username === "admin") {
+        showAuthMessage("Para entrar como administrador, usa o separador 'Entrar como Admin'.", "error");
+        return;
+      }
+
+      const client = db.clients[username];
+      if (!client || client.pass !== pass) {
+        showAuthMessage("Utilizador ou palavra-passe / senha incorretos.", "error");
+        return;
+      }
+
+      session = { role: "client", username };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      clientLoginForm.reset();
+      openApp();
+    });
+
+    // Login de Admin (exclusivo admin / admin)
+    adminLoginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("adminLoginUser").value.trim().toLowerCase();
+      const pass = document.getElementById("adminLoginPass").value;
+
+      if (username === "admin" && pass === "admin") {
+        session = { role: "admin", username: "admin" };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        adminLoginForm.reset();
+        openApp();
+      } else {
+        showAuthMessage("Credenciais de administrador inválidas.", "error");
+      }
+    });
+
+    // Recuperação de Palavra-passe / Senha
+    forgotForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!recoveryUserTarget) {
+        const username = document.getElementById("forgotUser").value.trim().toLowerCase();
+        if (username === "admin") {
+          showAuthMessage("A palavra-passe / senha do admin é fixa (admin).", "error");
+          return;
+        }
+        const client = db.clients[username];
+        if (!client) {
+          showAuthMessage("Utilizador não encontrado.", "error");
+          return;
+        }
+        clearAuthMessage();
+        recoveryUserTarget = username;
+        recoveryHintLabel.textContent = `Dica registada: "${client.hint}"`;
+        recoveryStep2.classList.remove("hidden");
+        document.getElementById("forgotAnswer").required = true;
+        document.getElementById("forgotNewPass").required = true;
+        forgotSubmitBtn.textContent = "Redefinir palavra-passe / senha";
+      } else {
+        const answer = document.getElementById("forgotAnswer").value.trim().toLowerCase();
+        const newPass = document.getElementById("forgotNewPass").value;
+        const client = db.clients[recoveryUserTarget];
+
+        if (answer !== client.hint.trim().toLowerCase()) {
+          showAuthMessage("A resposta à dica não coincide.", "error");
+          return;
+        }
+
+        client.pass = newPass;
+        saveDB(db);
+        switchAuthView("client");
+        showAuthMessage("Palavra-passe / senha atualizada. Já podes entrar.", "success");
+      }
+    });
+
+    // Sair
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      session = null;
+      activeGroupId = null;
+      localStorage.removeItem(SESSION_KEY);
+      appContainer.classList.add("hidden");
+      authWrapper.classList.remove("hidden");
+      switchAuthView("client");
+    });
+
+    // --- GRUPOS E PERMISSÕES ---
+    const groupSelect = document.getElementById("groupSelect");
+    const groupBar = document.getElementById("groupBar");
+    const noGroupBanner = document.getElementById("noGroupBanner");
+    const mainWorkspace = document.getElementById("mainWorkspace");
+    const toggleGroupPanelBtn = document.getElementById("toggleGroupPanelBtn");
+    const groupManageBox = document.getElementById("groupManageBox");
+
+    function isAdmin() {
+      return session && session.role === "admin";
+    }
+
+    function getAccessibleGroups() {
+      const allGroups = Object.values(db.groups);
+      if (isAdmin()) return allGroups;
+      return allGroups.filter((g) => g.members.includes(session.username));
+    }
+
+    function getCurrentGroup() {
+      return db.groups[activeGroupId] || null;
+    }
+
+    function refreshWorkspaceState() {
+      const groups = getAccessibleGroups();
+
+      if (isAdmin()) {
+        toggleGroupPanelBtn.classList.remove("hidden");
+        if (groups.length === 0) {
+          const gid = "grp_" + Date.now();
+          db.groups[gid] = {
+            id: gid,
+            name: "Grupo Geral",
+            members: [],
+            tasksByDate: {}
+          };
+          saveDB(db);
+        }
+      } else {
+        toggleGroupPanelBtn.classList.add("hidden");
+        groupManageBox.classList.add("hidden");
+      }
+
+      const updatedGroups = getAccessibleGroups();
+
+      if (updatedGroups.length === 0) {
+        noGroupBanner.classList.remove("hidden");
+        groupBar.classList.add("hidden");
+        mainWorkspace.classList.add("hidden");
+        activeGroupId = null;
+        return;
+      }
+
+      noGroupBanner.classList.add("hidden");
+      groupBar.classList.remove("hidden");
+      mainWorkspace.classList.remove("hidden");
+
+      if (!activeGroupId || !updatedGroups.some((g) => g.id === activeGroupId)) {
+        activeGroupId = updatedGroups[0].id;
+      }
+
+      groupSelect.innerHTML = "";
+      updatedGroups.forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = g.name;
+        if (g.id === activeGroupId) opt.selected = true;
+        groupSelect.appendChild(opt);
+      });
+
+      if (isAdmin()) {
+        renderAdminGroupPanel();
+      }
+      renderCalendar();
+      renderTaskPanel();
+    }
+
+    function renderAdminGroupPanel() {
+      if (!isAdmin()) return;
+      const group = getCurrentGroup();
+      if (!group) return;
+
+      document.getElementById("manageGroupTitle").textContent = `Administração do Grupo: ${group.name}`;
+
+      const dropdown = document.getElementById("clientSelectDropdown");
+      const addForm = document.getElementById("addMemberForm");
+      const noClientsHint = document.getElementById("noClientsHint");
+
+      const availableClients = Object.values(db.clients).filter(
+        (c) => !group.members.includes(c.username)
+      );
+
+      dropdown.innerHTML = "";
+      if (Object.keys(db.clients).length === 0) {
+        addForm.classList.add("hidden");
+        noClientsHint.classList.remove("hidden");
+      } else if (availableClients.length === 0) {
+        addForm.classList.add("hidden");
+        noClientsHint.textContent = "Todos os clientes registados já estão neste grupo.";
+        noClientsHint.classList.remove("hidden");
+      } else {
+        addForm.classList.remove("hidden");
+        noClientsHint.classList.add("hidden");
+        noClientsHint.textContent = "Ainda não existem clientes registados para adicionar.";
+        availableClients.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.username;
+          opt.textContent = `${c.name} (@${c.username})` + (c.email ? ` — ${c.email}` : "");
+          dropdown.appendChild(opt);
+        });
+      }
+
+      const memberList = document.getElementById("memberList");
+      memberList.innerHTML = "";
+
+      if (group.members.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "member-item";
+        empty.style.color = "var(--muted)";
+        empty.textContent = "Nenhum cliente adicionado a este grupo.";
+        memberList.appendChild(empty);
+      } else {
+        group.members.forEach((uname) => {
+          const c = db.clients[uname];
+          const li = document.createElement("li");
+          li.className = "member-item";
+
+          const span = document.createElement("span");
+          span.textContent = c
+            ? `${c.name} (@${c.username})` + (c.email ? ` • ${c.email}` : "")
+            : `@${uname}`;
+          li.appendChild(span);
+
+          const remBtn = document.createElement("button");
+          remBtn.type = "button";
+          remBtn.className = "btn-danger-soft";
+          remBtn.style.padding = "3px 8px";
+          remBtn.style.fontSize = "0.78rem";
+          remBtn.textContent = "Remover";
+          remBtn.addEventListener("click", () => {
+            group.members = group.members.filter((m) => m !== uname);
+            saveDB(db);
+            renderAdminGroupPanel();
+          });
+          li.appendChild(remBtn);
+
+          memberList.appendChild(li);
+        });
+      }
+    }
+
+    groupSelect.addEventListener("change", () => {
+      activeGroupId = groupSelect.value;
+      if (isAdmin()) renderAdminGroupPanel();
+      renderCalendar();
+      renderTaskPanel();
+    });
+
+    toggleGroupPanelBtn.addEventListener("click", () => {
+      if (!isAdmin()) return;
+      groupManageBox.classList.toggle("hidden");
+      renderAdminGroupPanel();
+    });
+
+    document.getElementById("closeGroupPanelBtn").addEventListener("click", () => {
+      groupManageBox.classList.add("hidden");
+    });
+
+    document.getElementById("createGroupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const input = document.getElementById("newGroupName");
+      const name = input.value.trim();
+      if (!name) return;
+
+      const gid = "grp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      db.groups[gid] = {
+        id: gid,
+        name,
+        members: [],
+        tasksByDate: {}
+      };
+      saveDB(db);
+      activeGroupId = gid;
+      input.value = "";
+      refreshWorkspaceState();
+    });
+
+    document.getElementById("addMemberForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const group = getCurrentGroup();
+      const uname = document.getElementById("clientSelectDropdown").value;
+      if (!group || !uname) return;
+
+      if (!group.members.includes(uname)) {
+        group.members.push(uname);
+        saveDB(db);
+      }
+      renderAdminGroupPanel();
+    });
+
+    document.getElementById("deleteCurrentGroupBtn").addEventListener("click", () => {
+      if (!isAdmin()) return;
+      const group = getCurrentGroup();
+      if (!group) return;
+
+      delete db.groups[group.id];
+      saveDB(db);
+      activeGroupId = null;
+      refreshWorkspaceState();
+    });
+
+    // --- EXPORTAR / IMPORTAR JSON ---
+    document.getElementById("exportDataBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "gestordetarefas_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFileInput = document.getElementById("importFileInput");
+    document.getElementById("importDataBtn").addEventListener("click", () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported.clients && imported.groups) {
+            db.clients = { ...db.clients, ...imported.clients };
+            db.groups = { ...db.groups, ...imported.groups };
+            saveDB(db);
+            refreshWorkspaceState();
+            alert("Dados importados com sucesso!");
+          } else {
+            alert("Ficheiro JSON inválido.");
+          }
+        } catch (err) {
+          alert("Erro ao ler o ficheiro JSON.");
+        }
+        importFileInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // --- CALENDÁRIO E TAREFAS ---
+    const monthYearLabel = document.getElementById("monthYearLabel");
+    const daysGrid = document.getElementById("daysGrid");
+    const selectedDateLabel = document.getElementById("selectedDateLabel");
+    const taskCountLabel = document.getElementById("taskCountLabel");
+    const taskList = document.getElementById("taskList");
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.getElementById("taskInput");
+    const locationSelect = document.getElementById("locationSelect");
+    const timeInput = document.getElementById("timeInput");
+
+    function getFilteredTasks(dateKey) {
+      const group = getCurrentGroup();
+      if (!group) return [];
+      const list = group.tasksByDate[dateKey] || [];
+      if (activeFilter === "all") return list;
+      return list.filter((t) => t.location === activeFilter);
+    }
+
+    function renderCalendar() {
+      monthYearLabel.textContent = `${monthsPt[currentMonth]} de ${currentYear}`;
+      daysGrid.innerHTML = "";
+
+      const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+      const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+      const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+
+        let cellDate;
+        if (i < startOffset) {
+          const dayNum = daysInPrevMonth - startOffset + i + 1;
+          cellDate = new Date(currentYear, currentMonth - 1, dayNum);
+          cell.classList.add("other-month");
+        } else if (i >= startOffset + daysInMonth) {
+          const dayNum = i - (startOffset + daysInMonth) + 1;
+          cellDate = new Date(currentYear, currentMonth + 1, dayNum);
+          cell.classList.add("other-month");
+        } else {
+          const dayNum = i - startOffset + 1;
+          cellDate = new Date(currentYear, currentMonth, dayNum);
+        }
+
+        const key = formatDateKey(cellDate);
+        if (key === todayKey) cell.classList.add("today");
+        if (key === selectedDateKey) cell.classList.add("selected");
+
+        const numEl = document.createElement("div");
+        numEl.className = "day-number";
+        numEl.textContent = cellDate.getDate();
+        cell.appendChild(numEl);
+
+        const dayTasks = getFilteredTasks(key);
+        if (dayTasks.length > 0) {
+          const badgesEl = document.createElement("div");
+          badgesEl.className = "day-badges";
+
+          const homeCount = dayTasks.filter((t) => t.location === "home").length;
+          const outCount = dayTasks.filter((t) => t.location === "out").length;
+
+          if (homeCount > 0) {
+            const b = document.createElement("div");
+            b.className = "mini-badge badge-home";
+            b.textContent = `Casa: ${homeCount}`;
+            badgesEl.appendChild(b);
+          }
+
+          if (outCount > 0) {
+            const b = document.createElement("div");
+            b.className = "mini-badge badge-out";
+            b.textContent = `Fora: ${outCount}`;
+            badgesEl.appendChild(b);
+          }
+
+          cell.appendChild(badgesEl);
+        }
+
+        cell.addEventListener("click", () => {
+          selectedDateKey = key;
+          currentYear = cellDate.getFullYear();
+          currentMonth = cellDate.getMonth();
+          renderCalendar();
+          renderTaskPanel();
+        });
+
+        daysGrid.appendChild(cell);
+      }
+    }
+
+    function renderTaskPanel() {
+      const dateObj = parseDateKey(selectedDateKey);
+      const weekdayName = weekdaysFullPt[dateObj.getDay()];
+      selectedDateLabel.textContent = `${weekdayName}, ${dateObj.getDate()} de ${monthsPt[dateObj.getMonth()]}`;
+
+      const filtered = getFilteredTasks(selectedDateKey).slice().sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return (a.time || "99:99").localeCompare(b.time || "99:99");
+      });
+
+      taskCountLabel.textContent =
+        filtered.length === 1 ? "1 tarefa" : `${filtered.length} tarefas`;
+
+      taskList.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        empty.textContent = "Sem tarefas registadas neste grupo para este dia.";
+        taskList.appendChild(empty);
+        return;
+      }
+
+      const group = getCurrentGroup();
+
+      filtered.forEach((task) => {
+        const li = document.createElement("li");
+        li.className = `task-item ${task.done ? "done" : ""}`;
+
+        const left = document.createElement("div");
+        left.className = "task-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "task-checkbox";
+        checkbox.checked = task.done;
+        checkbox.addEventListener("change", () => {
+          task.done = checkbox.checked;
+          saveDB(db);
+          renderTaskPanel();
+          renderCalendar();
+        });
+
+        const info = document.createElement("div");
+        info.className = "task-info";
+
+        const title = document.createElement("span");
+        title.className = "task-title";
+        title.textContent = task.title;
+
+        const meta = document.createElement("div");
+        meta.className = "task-meta";
+
+        const tag = document.createElement("span");
+        tag.className = `tag ${task.location === "home" ? "tag-home" : "tag-out"}`;
+        tag.textContent = task.location === "home" ? "Dentro de casa" : "Fora de casa";
+        meta.appendChild(tag);
+
+        if (task.time) {
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "task-time";
+          timeSpan.textContent = `às ${task.time}`;
+          meta.appendChild(timeSpan);
+        }
+
+        if (task.createdBy) {
+          const authorSpan = document.createElement("span");
+          authorSpan.className = "task-author";
+          authorSpan.textContent = `• por ${task.createdBy}`;
+          meta.appendChild(authorSpan);
+        }
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        left.appendChild(checkbox);
+        left.appendChild(info);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "delete-btn";
+        delBtn.title = "Eliminar tarefa";
+        delBtn.innerHTML = "&times;";
+        delBtn.addEventListener("click", () => {
+          group.tasksByDate[selectedDateKey] = (group.tasksByDate[selectedDateKey] || []).filter(
+            (t) => t.id !== task.id
+          );
+          if (group.tasksByDate[selectedDateKey].length === 0) {
+            delete group.tasksByDate[selectedDateKey];
+          }
+          saveDB(db);
+          renderTaskPanel();
+          renderCalendar();
+        });
+
+        li.appendChild(left);
+        li.appendChild(delBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = taskInput.value.trim();
+      const group = getCurrentGroup();
+      if (!title || !group) return;
+
+      if (!group.tasksByDate[selectedDateKey]) {
+        group.tasksByDate[selectedDateKey] = [];
+      }
+
+      const authorLabel = isAdmin()
+        ? "Admin"
+        : (db.clients[session.username]?.name || session.username);
+
+      group.tasksByDate[selectedDateKey].push({
+        id: Date.now(),
+        title,
+        location: locationSelect.value,
+        time: timeInput.value,
+        done: false,
+        createdBy: authorLabel
+      });
+
+      taskInput.value = "";
+      timeInput.value = "";
+      saveDB(db);
+      renderTaskPanel();
+      renderCalendar();
+    });
+
+    document.getElementById("clearGroupTasksBtn").addEventListener("click", () => {
+      const group = getCurrentGroup();
+      if (!group) return;
+      group.tasksByDate = {};
+      saveDB(db);
+      renderTaskPanel();
+      renderCalendar();
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      currentYear = today.getFullYear();
+      currentMonth = today.getMonth();
+      selectedDateKey = todayKey;
+      renderCalendar();
+      renderTaskPanel();
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderCalendar();
+        renderTaskPanel();
+      });
+    });
+
+    function openApp() {
+      if (!session) {
+        switchAuthView("client");
+        return;
+      }
+
+      const userNameEl = document.getElementById("currentUserName");
+      const roleBadgeEl = document.getElementById("currentUserRoleBadge");
+
+      if (isAdmin()) {
+        userNameEl.textContent = "Administrador";
+        roleBadgeEl.textContent = "Admin";
+        roleBadgeEl.className = "role-badge role-admin";
+      } else {
+        const client = db.clients[session.username];
+        if (!client) {
+          localStorage.removeItem(SESSION_KEY);
+          switchAuthView("client");
+          return;
+        }
+        userNameEl.textContent = client.name;
+        roleBadgeEl.textContent = "Cliente";
+        roleBadgeEl.className = "role-badge role-member";
+      }
+
+      authWrapper.classList.add("hidden");
+      appContainer.classList.remove("hidden");
+      refreshWorkspaceState();
+    }
+
+    if (session && (session.role === "admin" || db.clients[session.username])) {
+      openApp();
+    } else {
+      switchAuthView("client");
+    }
+  </script>
+</body>
+</html>
